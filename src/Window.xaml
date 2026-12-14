@@ -1,0 +1,513 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Talk-To"
+ Width="898" Height="691" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize"
+ Background="Transparent" AllowsTransparency="True" Foreground="#1D1D1F" FontFamily="pack://application:,,,/Fonts/#Exo 2" FontSize="15" FontWeight="Normal"
+ UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
+ RenderOptions.BitmapScalingMode="Linear">
+ <Window.Resources>
+  <!-- Sample text at twice the resolution. Cache the viewport rather than the
+       entire list or document, and leave the logo at its native resolution. -->
+  <BitmapCache x:Key="TextSurface" RenderAtScale="2" SnapsToDevicePixels="True" EnableClearType="False"/>
+  <SolidColorBrush x:Key="Graphite" Color="#24252A"/>
+  <SolidColorBrush x:Key="SecondaryText" Color="#6C6E75"/>
+  <CornerRadius x:Key="WindowRadius">14</CornerRadius>
+  <CornerRadius x:Key="PanelRadius">9</CornerRadius>
+  <CornerRadius x:Key="ControlRadius">7</CornerRadius>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="12"/>
+   <Setter Property="MinWidth" Value="0"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ScrollBar">
+      <Grid Background="Transparent">
+       <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+        <Track.DecreaseRepeatButton>
+         <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+        </Track.DecreaseRepeatButton>
+        <Track.Thumb>
+         <Thumb MinHeight="23" Background="Transparent" Cursor="Hand">
+          <Thumb.Template>
+           <ControlTemplate TargetType="Thumb">
+            <Grid Background="Transparent">
+             <Border x:Name="Grip" Width="3" Margin="0,1" CornerRadius="2" Background="#C7C7C9"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="#919193"/></Trigger>
+             <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Background" Value="#6E6E70"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate>
+          </Thumb.Template>
+         </Thumb>
+        </Track.Thumb>
+        <Track.IncreaseRepeatButton>
+         <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+        </Track.IncreaseRepeatButton>
+       </Track>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+   <Style.Triggers>
+    <Trigger Property="Orientation" Value="Horizontal"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Height" Value="0"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <SolidColorBrush x:Key="Hairline" Color="#170D1321"/>
+  <SolidColorBrush x:Key="Ink" Color="#202125"/>
+  <!-- All line icons share an 18 x 18 canvas and the same round pen. -->
+  <!-- Equal ink bounds for + and x. Rotating a plus shrinks its projection. -->
+  <PathGeometry x:Key="AddGlyph" Figures="M 4,9 H 14 M 9,4 V 14"/>
+  <PathGeometry x:Key="CloseGlyph" Figures="M 4,4 L 14,14 M 14,4 L 4,14"/>
+  <PathGeometry x:Key="SearchGlyph" Figures="M 13,8 A 5,5 0 1 1 3,8 A 5,5 0 1 1 13,8 Z M 11.55,11.55 L 15,15"/>
+  <PathGeometry x:Key="ArrowGlyph" Figures="M 7,4.5 L 11.5,9 7,13.5"/>
+  <PathGeometry x:Key="FolderGlyph" Figures="M 2,5 V 4.5 Q 2,3 3.5,3 H 6.5 L 8.5,5 H 14.5 Q 16,5 16,6.5 V 13.5 Q 16,15 14.5,15 H 3.5 Q 2,15 2,13.5 Z M 2,7.5 H 16"/>
+  <PathGeometry x:Key="CopyGlyph" Figures="M 6.5,8.5 Q 6.5,6.5 8.5,6.5 H 14 Q 16,6.5 16,8.5 V 14 Q 16,16 14,16 H 8.5 Q 6.5,16 6.5,14 Z M 4,11.5 Q 2,11.5 2,9.5 V 4 Q 2,2 4,2 H 9.5 Q 11.5,2 11.5,4"/>
+  <PathGeometry x:Key="EditGlyph" Figures="M 2,16 L 3,12 12.5,2.5 Q 14,1 15.5,2.5 Q 17,4 15.5,5.5 L 6,15 Z M 10.5,4.5 L 13.5,7.5"/>
+  <PathGeometry x:Key="DeleteGlyph" Figures="M 2,4.5 H 16 M 6,4.5 V 3 Q 6,2 7,2 H 11 Q 12,2 12,3 V 4.5 M 4,4.5 L 4.6,14 Q 4.7,16 6.5,16 H 11.5 Q 13.3,16 13.4,14 L 14,4.5 M 7.5,7.5 V 13 M 10.5,7.5 V 13"/>
+  <Style TargetType="Path">
+   <Setter Property="Width" Value="18"/>
+   <Setter Property="Height" Value="18"/>
+   <Setter Property="Stretch" Value="None"/>
+   <Setter Property="Stroke" Value="#52545A"/>
+   <Setter Property="StrokeThickness" Value="1.5"/>
+   <Setter Property="StrokeStartLineCap" Value="Round"/>
+   <Setter Property="StrokeEndLineCap" Value="Round"/>
+   <Setter Property="StrokeLineJoin" Value="Round"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="HorizontalAlignment" Value="Center"/>
+   <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+  <Style x:Key="ActionIcon" TargetType="Path" BasedOn="{StaticResource {x:Type Path}}">
+   <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"/>
+   <Setter Property="Margin" Value="0,0,7,0"/>
+  </Style>
+  <Style x:Key="CloseIcon" TargetType="Path" BasedOn="{StaticResource ActionIcon}">
+   <Setter Property="Margin" Value="0"/>
+   <Setter Property="Data" Value="{StaticResource CloseGlyph}"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#35363B"/>
+   <Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="12,0"/>
+   <Setter Property="Height" Value="36"/>
+   <Setter Property="FontSize" Value="15"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid>
+       <Border x:Name="Surface" CornerRadius="{StaticResource ControlRadius}" BorderThickness="{TemplateBinding BorderThickness}"
+               BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}"/>
+       <Border x:Name="Shade" CornerRadius="{StaticResource ControlRadius}"/>
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="Shade" Property="Background" Value="#0C14141E"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="Shade" Property="Background" Value="#1914141E"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True">
+        <Setter TargetName="Shade" Property="BorderBrush" Value="#9B9DA4"/>
+        <Setter TargetName="Shade" Property="BorderThickness" Value="1"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <SolidColorBrush x:Key="ToolbarEdge" Color="#4BFFFFFF"/>
+  <SolidColorBrush x:Key="ToolbarHoverEdge" Color="#80FFFFFF"/>
+  <SolidColorBrush x:Key="ToolbarSecondary" Color="#D2D3D7"/>
+  <Style x:Key="ShellButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="White"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1CFFFFFF"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#33FFFFFF"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="White"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource ShellButton}">
+   <Setter Property="Opacity" Value=".68"/>
+   <Setter Property="BorderBrush" Value="{StaticResource ToolbarEdge}"/>
+   <Setter Property="CacheMode" Value="{StaticResource TextSurface}"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True">
+     <Setter Property="Opacity" Value="1"/>
+     <Setter Property="BorderBrush" Value="{StaticResource ToolbarHoverEdge}"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="IconOnly" TargetType="Button" BasedOn="{StaticResource ShellButton}">
+   <Setter Property="Width" Value="32"/>
+   <Setter Property="Height" Value="32"/>
+   <Setter Property="Padding" Value="0"/>
+   <Style.Triggers>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".35"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="MinWidth" Value="112"/>
+   <Setter Property="Height" Value="37"/>
+   <!-- Center the visible Exo 2 letters rather than the font line box. -->
+   <Setter Property="Padding" Value="21,0,21,4"/>
+   <Setter Property="Background" Value="{StaticResource Graphite}"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#404147"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#141416"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False">
+     <Setter Property="Background" Value="#EDEEF0"/>
+     <Setter Property="Foreground" Value="#82848A"/>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="Category" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Height" Value="30"/>
+   <Setter Property="MinWidth" Value="48"/>
+   <Setter Property="FontSize" Value="15"/>
+   <Setter Property="Margin" Value="2,0,0,0"/>
+   <Setter Property="Padding" Value="8,0"/>
+   <Setter Property="Foreground" Value="{StaticResource ToolbarSecondary}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid Background="Transparent">
+       <Border x:Name="Surface" CornerRadius="6" BorderThickness="1" Background="{TemplateBinding Background}"
+               BorderBrush="{TemplateBinding BorderBrush}">
+        <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="4" Direction="270" Opacity=".12" Color="#282930"/></Border.Effect>
+       </Border>
+       <Border x:Name="TabFeedback" CornerRadius="6"/>
+       <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabFeedback" Property="Background" Value="#1CFFFFFF"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="TabFeedback" Property="Background" Value="#33FFFFFF"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#909297"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="ActiveCategory" TargetType="Button" BasedOn="{StaticResource Category}">
+   <Setter Property="Background" Value="White"/>
+   <Setter Property="BorderBrush" Value="#120D1321"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="SelectionBrush" Value="#686C79"/>
+   <Setter Property="SelectionOpacity" Value=".25"/>
+   <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="FontSize" Value="16"/>
+   <Setter Property="Background" Value="#FAFAFB"/>
+   <Setter Property="BorderBrush" Value="{StaticResource Hairline}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="12,6"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="TextBox">
+      <Border x:Name="Field" CornerRadius="{StaticResource ControlRadius}" Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+       <ScrollViewer x:Name="PART_ContentHost"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsKeyboardFocusWithin" Value="True">
+        <Setter TargetName="Field" Property="BorderBrush" Value="#8B8D93"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+   <Style.Triggers>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="Background" Value="White"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="FieldLabel" TargetType="TextBlock">
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="Foreground" Value="#46474D"/>
+   <Setter Property="Margin" Value="2,0,0,8"/>
+  </Style>
+  <Style x:Key="Sheet" TargetType="Border">
+   <Setter Property="CornerRadius" Value="{StaticResource PanelRadius}"/>
+   <Setter Property="Background" Value="White"/>
+   <Setter Property="BorderBrush" Value="#160C131D"/>
+   <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style TargetType="ListBoxItem">
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Height" Value="54"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ListBoxItem">
+      <Border x:Name="Row" Background="Transparent" CornerRadius="{StaticResource ControlRadius}" Margin="0,0,2,0">
+       <Grid Margin="12,0,6,0">
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="Auto" MinWidth="24" SharedSizeGroup="NumberColumn"/>
+         <ColumnDefinition Width="*"/><ColumnDefinition Width="18"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="RowNumber" Text="{Binding Content.Number, RelativeSource={RelativeSource TemplatedParent}}"
+                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                   Typography.NumeralAlignment="Tabular" FontSize="15" FontWeight="Medium" Foreground="#757881"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,6,0">
+         <TextBlock Text="{Binding Content.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                    FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+         <TextBlock x:Name="RowSummary" Text="{Binding Content.Summary, RelativeSource={RelativeSource TemplatedParent}}"
+                    FontSize="14" Foreground="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+        </StackPanel>
+        <Path x:Name="Chevron" Style="{StaticResource {x:Type Path}}" Grid.Column="2" Data="{StaticResource ArrowGlyph}" Stroke="{StaticResource SecondaryText}" Visibility="Hidden"/>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#08101321"/></Trigger>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="#10101A35"/>
+        <Setter TargetName="RowNumber" Property="Foreground" Value="{StaticResource Graphite}"/>
+        <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <DataTemplate x:Key="Confirmation">
+   <Border Margin="17" Padding="20,20,20,18" Background="White"
+           CornerRadius="{StaticResource WindowRadius}" BorderBrush="{StaticResource Hairline}" BorderThickness="1">
+    <StackPanel CacheMode="{StaticResource TextSurface}">
+     <TextBlock Name="Question" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"
+                TextAlignment="Center" Foreground="{StaticResource Ink}"/>
+     <Grid Margin="0,18,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Name="Keep" Style="{StaticResource {x:Type Button}}" BorderBrush="{StaticResource Hairline}" IsCancel="True" IsDefault="True"
+              Height="36" Padding="12,0,12,4" FontWeight="Medium" Content="Отмена"/>
+      <Button Name="Confirm" Grid.Column="2" Style="{StaticResource Primary}" Height="36"
+              Padding="12,0,12,4" BorderThickness="0"/>
+     </Grid>
+    </StackPanel>
+   </Border>
+  </DataTemplate>
+ </Window.Resources>
+ <Grid Margin="17">
+  <!-- Keep the shadow off the text layer. -->
+  <Border CornerRadius="{StaticResource WindowRadius}" Background="{StaticResource Graphite}" IsHitTestVisible="False">
+   <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270" Opacity=".19" Color="#21222A"/></Border.Effect>
+  </Border>
+  <Border Name="Shell" CornerRadius="{StaticResource WindowRadius}" Background="{StaticResource Graphite}" BorderBrush="#24FFFFFF" BorderThickness="1">
+   <Grid Margin="11,0,11,11">
+    <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid>
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+     </Grid.ColumnDefinitions>
+     <!-- Only the space behind the controls can start a window drag. -->
+     <Grid Name="Heading" Grid.ColumnSpan="4" Background="Transparent"/>
+     <StackPanel Name="Brand" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0" IsHitTestVisible="False">
+      <StackPanel.Style>
+       <Style TargetType="StackPanel">
+        <Setter Property="Opacity" Value=".8"/>
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding IsMouseOver, ElementName=Heading}" Value="True">
+          <Setter Property="Opacity" Value="1"/>
+         </DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </StackPanel.Style>
+      <Grid Name="Mark" Width="22" Height="22" Margin="0,0,9,0">
+       <Rectangle Name="BrandGlyph" Width="16" Height="16" Fill="White" RenderOptions.BitmapScalingMode="HighQuality"/>
+      </Grid>
+      <TextBlock Name="TitleLabel" Text="Talk-To" Foreground="White" VerticalAlignment="Center" Margin="0,-1,0,1" FontWeight="SemiBold" FontSize="17" CacheMode="{StaticResource TextSurface}"/>
+     </StackPanel>
+     <Border Name="SearchBar" Grid.Column="1" Height="36" Margin="0,0,8,0" CornerRadius="{StaticResource ControlRadius}"
+             Background="Transparent" BorderThickness="1" Cursor="IBeam" Visibility="{Binding Visibility, ElementName=Main}"
+             CacheMode="{StaticResource TextSurface}">
+      <Border.Style>
+       <Style TargetType="Border">
+        <Setter Property="Opacity" Value=".70"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ToolbarEdge}"/>
+        <Style.Triggers>
+         <!-- Opening the picker focuses Query automatically. Only pointer
+              hover should brighten the field, even when it has focus. -->
+         <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Opacity" Value="1"/>
+          <Setter Property="BorderBrush" Value="{StaticResource ToolbarHoverEdge}"/>
+         </Trigger>
+         <MultiTrigger>
+          <MultiTrigger.Conditions>
+           <Condition Property="IsMouseOver" Value="True"/>
+           <Condition Property="IsKeyboardFocusWithin" Value="True"/>
+          </MultiTrigger.Conditions>
+          <Setter Property="BorderBrush" Value="White"/>
+         </MultiTrigger>
+        </Style.Triggers>
+       </Style>
+      </Border.Style>
+      <Grid>
+       <Path Data="{StaticResource SearchGlyph}" HorizontalAlignment="Left" Stroke="{StaticResource ToolbarSecondary}" Margin="11,0,0,0"/>
+       <TextBox Name="Query" BorderThickness="0" Padding="0" Background="Transparent" Margin="35,0,36,4" FontSize="15"
+                Foreground="White" CaretBrush="White" SelectionBrush="#D4D9EA" SelectionOpacity=".30"
+                AutomationProperties.Name="Поиск по номеру, названию или тексту"/>
+       <TextBlock Name="Hint" Text="Поиск по номеру, названию или тексту" Margin="37,-2,36,2" VerticalAlignment="Center"
+                  FontSize="15" Foreground="{StaticResource ToolbarSecondary}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+       <Button Name="Clear" HorizontalAlignment="Right" Style="{StaticResource IconOnly}" Visibility="Collapsed"
+         Margin="0,0,1,0" AutomationProperties.Name="Очистить поиск">
+        <Path Style="{StaticResource CloseIcon}"/>
+       </Button>
+      </Grid>
+     </Border>
+     <Button Name="New" Grid.Column="2" Style="{StaticResource ToolbarButton}"
+             Margin="0,0,8,0" AutomationProperties.Name="Новый шаблон">
+      <StackPanel Orientation="Horizontal">
+       <Path Style="{StaticResource ActionIcon}" Data="{StaticResource AddGlyph}"/>
+       <TextBlock Text="Новый шаблон" VerticalAlignment="Center" Margin="0,-1,0,1"/>
+      </StackPanel>
+     </Button>
+     <Button Name="Hide" Grid.Column="3" Style="{StaticResource ToolbarButton}" Width="36" Padding="0" BorderThickness="0"
+        AutomationProperties.Name="Скрыть">
+      <Button.Template>
+       <ControlTemplate TargetType="Button">
+        <Border x:Name="HitArea" CornerRadius="{StaticResource ControlRadius}" Background="{TemplateBinding Background}">
+         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter TargetName="HitArea" Property="Background" Value="#1CFFFFFF"/>
+         </Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </Button.Template>
+      <Path Style="{StaticResource CloseIcon}"/>
+     </Button>
+    </Grid>
+    <Grid Name="Main" Grid.Row="1" Margin="0,20,0,0">
+     <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <!-- Leave the shadow inside the scroll viewport. The first tab's face
+          aligns with the sheet after its 3px inset and 2px button margin. -->
+     <Grid Margin="-5,16,0,10" CacheMode="{StaticResource TextSurface}">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Button Name="BackTabs" Style="{StaticResource IconOnly}" AutomationProperties.Name="Предыдущие категории" Visibility="Collapsed">
+       <Path Data="{StaticResource ArrowGlyph}" Style="{StaticResource ActionIcon}" Margin="0">
+        <Path.RenderTransform><RotateTransform Angle="180" CenterX="9" CenterY="9"/></Path.RenderTransform>
+       </Path>
+      </Button>
+      <ScrollViewer Grid.Column="1" Name="Filters" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Hidden" Focusable="False">
+       <StackPanel Name="Tabs" Margin="3,0" Orientation="Horizontal"/>
+      </ScrollViewer>
+      <Button Grid.Column="2" Name="MoreTabs" Style="{StaticResource IconOnly}" AutomationProperties.Name="Следующие категории" Visibility="Collapsed">
+       <Path Data="{StaticResource ArrowGlyph}" Style="{StaticResource ActionIcon}" Margin="0"/>
+      </Button>
+     </Grid>
+     <Border Name="LibrarySheet" Grid.Row="1" Style="{StaticResource Sheet}">
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="40*"/><ColumnDefinition Width="60*"/></Grid.ColumnDefinitions>
+       <ListBox Name="Rows" Grid.IsSharedSizeScope="True" Margin="7,7,5,7" Padding="0" Background="Transparent" BorderThickness="0"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Шаблоны" CacheMode="{StaticResource TextSurface}"/>
+       <Border Name="DropLine" VerticalAlignment="Top" Margin="14,0,20,0" Height="2" CornerRadius="1"
+               IsHitTestVisible="False" Visibility="Collapsed" Background="{StaticResource Graphite}"/>
+       <Border Name="ReplySurface" Grid.Column="1" CornerRadius="0,8,8,0"
+               BorderThickness="1,0,0,0" BorderBrush="{StaticResource Hairline}">
+        <Grid Name="Preview" Margin="24,21,21,16" CacheMode="{StaticResource TextSurface}">
+         <Grid.RowDefinitions>
+          <RowDefinition Height="20"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+         </Grid.RowDefinitions>
+         <DockPanel>
+          <Path Data="{StaticResource FolderGlyph}" Stroke="{StaticResource SecondaryText}" Margin="0,0,6,0"/>
+          <TextBlock Name="GroupLabel" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource SecondaryText}" FontSize="14"/>
+         </DockPanel>
+         <TextBlock Grid.Row="1" Name="ReplyTitle" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="60"
+                    TextTrimming="CharacterEllipsis" Margin="-1,10,0,13"/>
+         <ScrollViewer Name="MessageScroll" Grid.Row="2" Margin="0,0,-10,8" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <TextBlock Name="Message" FontSize="17" Foreground="#34353A" LineHeight="24" TextWrapping="Wrap" Margin="0,0,12,0"/>
+         </ScrollViewer>
+         <TextBlock Grid.Row="3" Name="Status" VerticalAlignment="Center" Foreground="#55575F" FontSize="14"
+                    TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" Padding="0,0,0,6"/>
+         <Border Grid.Row="4" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0">
+          <DockPanel Margin="-9,14,0,0" LastChildFill="False">
+           <Button Name="Copy" Padding="9,0" AutomationProperties.Name="Копировать">
+            <StackPanel Orientation="Horizontal">
+             <Path Style="{StaticResource ActionIcon}" Data="{StaticResource CopyGlyph}"/>
+             <TextBlock Text="Копировать" Margin="0,0,0,2"/>
+            </StackPanel>
+           </Button>
+           <Button Name="Edit" Padding="9,0" Margin="5,0,0,0" AutomationProperties.Name="Изменить">
+            <StackPanel Orientation="Horizontal">
+             <Path Style="{StaticResource ActionIcon}" Data="{StaticResource EditGlyph}"/>
+             <TextBlock Text="Изменить" Margin="0,0,0,2"/>
+            </StackPanel>
+           </Button>
+           <Button DockPanel.Dock="Right" Name="Use" Content="Вставить" Style="{StaticResource Primary}"/>
+          </DockPanel>
+         </Border>
+        </Grid>
+       </Border>
+       <Border Name="NoRows" Grid.ColumnSpan="2" Background="White" CornerRadius="8" Visibility="Collapsed" CacheMode="{StaticResource TextSurface}">
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Name="EmptyText" HorizontalAlignment="Center" FontSize="17" FontWeight="SemiBold"/>
+         <Button Name="Reset" Style="{StaticResource Primary}" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+        </StackPanel>
+       </Border>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid Name="Editor" Grid.Row="1" Visibility="Collapsed" CacheMode="{StaticResource TextSurface}">
+     <Border Style="{StaticResource Sheet}" Padding="24,21,24,17">
+      <Grid>
+       <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+       </Grid.RowDefinitions>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,18,0">
+         <TextBlock Text="Название" Style="{StaticResource FieldLabel}"/>
+         <TextBox Name="NameInput" MaxLength="120" Height="42" AutomationProperties.Name="Название"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+         <TextBlock Text="Категория" Style="{StaticResource FieldLabel}"/>
+         <TextBox Name="GroupInput" MaxLength="32" Height="42" AutomationProperties.Name="Категория"/>
+        </StackPanel>
+       </Grid>
+       <DockPanel Grid.Row="1" Margin="0,19,0,0">
+        <TextBlock Text="Текст сообщения" Style="{StaticResource FieldLabel}"/>
+        <TextBlock Name="Counter" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryText}" FontSize="14" Margin="0,1,3,0"/>
+       </DockPanel>
+       <TextBox Grid.Row="2" Name="TextInput" TextWrapping="Wrap" VerticalContentAlignment="Top" AcceptsReturn="True" Background="White"
+                VerticalScrollBarVisibility="Auto" Padding="13,11" FontSize="17" TextBlock.LineHeight="24" AutomationProperties.Name="Текст сообщения"/>
+       <DockPanel Grid.Row="3" Margin="-8,18,0,0">
+        <Button DockPanel.Dock="Right" Name="Save" Style="{StaticResource Primary}" Content="Сохранить"/>
+        <Button DockPanel.Dock="Right" Name="Cancel" Content="Отмена" Margin="0,0,10,0" Padding="12,0,12,2"/>
+        <Button DockPanel.Dock="Left" Name="Delete" Margin="0,0,10,0" Padding="9,0" AutomationProperties.Name="Удалить">
+         <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+           <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
+           <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#B42A36"/></Trigger>
+           </Style.Triggers>
+          </Style>
+         </Button.Style>
+         <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource ActionIcon}" Data="{StaticResource DeleteGlyph}"/>
+          <TextBlock Text="Удалить" Margin="0,0,0,2"/>
+         </StackPanel>
+        </Button>
+        <TextBlock Name="Error" VerticalAlignment="Center" Margin="9,0,0,0" TextWrapping="Wrap" Foreground="#B42A36" MaxHeight="60" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+      </Grid>
+     </Border>
+    </Grid>
+   </Grid>
+  </Border>
+ </Grid>
+</Window>
