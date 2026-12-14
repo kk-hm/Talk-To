@@ -15,6 +15,36 @@ namespace TalkTo
         private GCHandle pinned;
         private Font labelFont;
 
+        internal TrayMenu(Action open, Action<LanguageMode> select, Action exit) : this()
+        {
+            var library = Items.Add("", null, (s,e) => open());
+            var language = new ToolStripMenuItem();
+            Items.Add(language);
+            var quit = Items.Add("", null, (s,e) => exit());
+            var automatic = new ToolStripMenuItem();
+            var russian = new ToolStripMenuItem("Русский");
+            var english = new ToolStripMenuItem("English");
+            language.DropDownItems.AddRange(new ToolStripItem[] { automatic, russian, english });
+            language.DropDown.Renderer = Renderer;
+            language.DropDown.ShowItemToolTips = false;
+            foreach (ToolStripMenuItem option in language.DropDownItems)
+                option.Padding = new Padding(0, 4, 18, 4);
+
+            Action update = () => {
+                library.Text = Ui.Text("Открыть шаблоны", "Open templates");
+                language.Text = Ui.Text("Язык", "Language");
+                quit.Text = Ui.Text("Выход", "Exit");
+                automatic.Text = Ui.Text("Авто", "Automatic");
+                automatic.Checked = Ui.Mode == LanguageMode.Auto;
+                russian.Checked = Ui.Mode == LanguageMode.Russian;
+                english.Checked = Ui.Mode == LanguageMode.English;
+            };
+            automatic.Click += (s,e) => { select(LanguageMode.Auto); update(); };
+            russian.Click += (s,e) => { select(LanguageMode.Russian); update(); };
+            english.Click += (s,e) => { select(LanguageMode.English); update(); };
+            update();
+        }
+
         internal TrayMenu()
         {
             ShowItemToolTips = false;

@@ -126,7 +126,7 @@ class Check {
   var haze=new RadialGradientBrush(tint,Color.FromArgb(0,tint.R,tint.G,tint.B));
   dc.DrawEllipse(haze,null,new Point(x,y),width,height);
  }
- static void Showcase(BitmapSource window) {
+ static void Showcase(BitmapSource window, string name="showcase") {
   const int margin=76;
   int width=window.PixelWidth+2*margin,height=window.PixelHeight+2*margin;
   var screen=new DrawingVisual();
@@ -143,7 +143,7 @@ class Check {
   }
   var image=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
   image.Render(screen);
-  WritePng(image,"showcase");
+  WritePng(image,name);
  }
  static void Layout(Window w) {
   FrameworkElement c=(FrameworkElement)w.Content;
@@ -160,6 +160,8 @@ class Check {
   WritePng(b,file);
   if(file=="target" || file=="editor") CheckButtonLabel(w,b,file=="target" ? "Use" : "Save");
   if(file=="target") Showcase(b);
+  if(file=="target-en") {CheckButtonLabel(w,b,"Use"); Showcase(b,"showcase-en");}
+  if(file=="editor-en") CheckButtonLabel(w,b,"Save");
   if(file=="preview" || file=="editor") CheckSurfaces(w,b,file=="editor");
  }
  static byte[] Sample(BitmapSource screen, Int32Rect rect) {
@@ -751,10 +753,142 @@ class Check {
   Layout(w);
   Ensure(rows.Items.Count==15 && message.Text==firstMessage && scroll.VerticalOffset==0);
  }
+ static void TestLanguages() {
+  string file=PreviewFile(), pref=file+".language";
+  var auto=LanguageMode.Auto;
+  var ru=LanguageMode.Russian;
+  var en=LanguageMode.English;
+  try {
+   foreach(string tag in new[]{"ru-RU","ru-KZ","en-US","de-DE","fr-FR","uk-UA"}) {
+    var culture=new System.Globalization.CultureInfo(tag);
+    Ensure(Ui.Resolve(auto,culture)==tag.StartsWith("ru") && Ui.Resolve(ru,culture) && !Ui.Resolve(en,culture));
+   }
+   Ensure(Ui.Read(pref)==auto);
+   File.WriteAllText(pref,"invalid");
+   Ensure(Ui.Read(pref)==auto);
+   Ui.Select(ru);
+   using(var picker=new Picker(true,file))
+   using(var menu=new TrayMenu(()=>{},picker.ChangeLanguage,()=>{})) {
+    var options=(System.Windows.Forms.ToolStripMenuItem)menu.Items[1];
+    var choices=options.DropDownItems.Cast<System.Windows.Forms.ToolStripMenuItem>().ToArray();
+    Ensure(options.Text=="Язык" && choices.Length==3 && choices[1].Checked);
+    var w=PickerWindow(picker);
+    var list=(ListBox)w.FindName("Rows");
+    var title=(TextBlock)w.FindName("ReplyTitle");
+    var tabs=(StackPanel)w.FindName("Tabs");
+    var paste=(Button)w.FindName("Use");
+    var query=(TextBox)w.FindName("Query");
+    list.SelectedIndex=2;
+    choices[2].PerformClick();
+    Layout(w);
+    Ensure(!Ui.Russian && Ui.Read(pref)==en && !File.Exists(file));
+    Ensure(options.Text=="Language" && menu.Items[0].Text=="Open templates" && menu.Items[2].Text=="Exit");
+    Ensure(choices[2].Checked && !choices[1].Checked && !choices[0].Checked && choices[0].Text=="Automatic");
+    Ensure(list.SelectedIndex==2 && title.Text=="Project details" && (string)paste.Content=="Paste");
+    Ensure(((TextBlock)w.FindName("Hint")).Text=="Search by number, title, or text");
+    Ensure(System.Windows.Automation.AutomationProperties.GetName(query)==((TextBlock)w.FindName("Hint")).Text);
+    Ensure(tabs.Children.Cast<Button>().Select(b=>((TextBlock)b.Content).Text).SequenceEqual(new[]{"All","Personal","Work","Family"}));
+    var demo=list.Items.Cast<ListBoxItem>().Select(row=>(Reply)row.Tag).ToList();
+    Ensure(demo.Count==15 && demo.GroupBy(x=>x.Group).Select(g=>g.Count()).SequenceEqual(new[]{5,6,4}));
+    Ensure(demo.All(x=>(x.Body+x.Title+x.Group).All(c=>c<'А' || c>'я')));
+    CheckNumbers(w,Enumerable.Range(1,15).ToArray());
+    CheckTextFaces((FrameworkElement)w.Content);
+    paste.IsEnabled=true;
+    Render(w,"target-en");
+    paste.IsEnabled=false;
+    TestToolbar(w,query);
+    query.Text="03"; Ensure(list.SelectedIndex==0 && title.Text=="Project details");
+    query.Clear();
+    ((Button)tabs.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    choices[1].PerformClick();
+    Ensure(list.Items.Count==6 && ((TextBlock)w.FindName("GroupLabel")).Text=="Работа");
+    choices[2].PerformClick();
+    query.Text="zzzzzz";
+    Ensure(list.Items.Count==0 && (string)((Button)w.FindName("Reset")).Content=="Show all");
+    Click(w,"Reset");
+    list.SelectedIndex=2;
+    Click(w,"Edit");
+    Render(w,"editor-en");
+    var name=(TextBox)w.FindName("NameInput");
+    var group=(TextBox)w.FindName("GroupInput");
+    var text=(TextBox)w.FindName("TextInput");
+    var heading=(TextBlock)w.FindName("TitleLabel");
+    Ensure(heading.Text=="Edit template" && group.Text=="Work");
+    Ensure(((TextBlock)w.FindName("Counter")).Text.EndsWith(" characters"));
+    CheckLayout(w,"NameInput","GroupInput","TextInput","Save","Cancel","Delete");
+    choices[1].PerformClick();
+    Ensure(heading.Text=="Изменить шаблон" && name.Text=="Обсуждение проекта");
+    text.Text+="!";
+    string draft=text.Text;
+    choices[2].PerformClick();
+    Ensure(heading.Text=="Edit template" && name.Text=="Обсуждение проекта" && text.Text==draft);
+    choices[1].PerformClick();
+    text.Text=draft.Substring(0,draft.Length-1);
+    Click(w,"Cancel");
+    Ensure(((Grid)w.FindName("Editor")).Visibility==Visibility.Collapsed);
+    Ensure(picker.BeginClipboardDraft(()=>"Draft / Черновик"));
+    name.Text="Новый"; group.Text="Моё";
+    choices[2].PerformClick();
+    Ensure(heading.Text=="New template" && name.Text=="Новый" && group.Text=="Моё" && text.Text=="Draft / Черновик");
+    Ensure(!File.Exists(file));
+    Click(w,"Save");
+    Ensure(File.Exists(file) && list.Items.Count==16);
+    var before=File.ReadAllBytes(file);
+    choices[1].PerformClick();
+    Ensure((string)paste.Content=="Вставить" && title.Text=="Новый");
+    Ensure(list.Items.Count==16 && ((Reply)((ListBoxItem)list.Items[0]).Tag).Title=="Talk later");
+    Ensure(File.ReadAllBytes(file).SequenceEqual(before) && !File.Exists(file+".bak"));
+    choices[0].PerformClick();
+    Ensure(Ui.Read(pref)==auto && Ui.Mode==auto && choices[0].Checked);
+    choices[2].PerformClick();
+   }
+   Ui.Select(ru);
+   Ui.Select(Ui.Read(pref));
+   using(var picker=new Picker(true,file)) {
+    var w=PickerWindow(picker);
+    Ensure((string)((Button)w.FindName("Use")).Content=="Paste");
+    Ensure(((ListBox)w.FindName("Rows")).Items.Count==16);
+    Click(w,"New");
+    Ensure(((TextBox)w.FindName("GroupInput")).Text=="Personal");
+    Click(w,"Save");
+    Ensure(((TextBlock)w.FindName("Error")).Text=="Enter a title.");
+    var factory=typeof(Picker).GetMethod("MakeConfirmation",BindingFlags.NonPublic|BindingFlags.Instance);
+    var dialog=(Window)factory.Invoke(picker,new object[]{"Close without saving?","Close"});
+    var body=(FrameworkElement)dialog.Content;
+    Ensure((string)((Button)body.FindName("Keep")).Content=="Cancel");
+    body.Measure(new Size(dialog.Width,Double.PositiveInfinity));
+    dialog.Height=body.DesiredSize.Height;
+    Render(dialog,"confirmation-en");
+   }
+   var saved=File.ReadAllBytes(file);
+   File.Copy(file,file+".bak");
+   File.WriteAllText(file,"broken");
+   using(var picker=new Picker(true,file)) {
+    picker.ChangeLanguage(ru);
+    Ensure(((ListBox)PickerWindow(picker).FindName("Rows")).Items.Count==16);
+    Ensure(File.ReadAllText(file)=="broken" && File.ReadAllBytes(file+".bak").SequenceEqual(saved));
+   }
+   File.WriteAllText(file,"[]");
+   using(var picker=new Picker(true,file)) {
+    picker.ChangeLanguage(en);
+    var window=PickerWindow(picker);
+    Ensure(((ListBox)window.FindName("Rows")).Items.Count==0 && File.ReadAllText(file)=="[]");
+    Ensure(((TextBlock)window.FindName("EmptyText")).Text=="Add your first template");
+    using(File.Open(pref,FileMode.Open,FileAccess.Read,FileShare.None))
+     picker.ChangeLanguage(ru);
+    Ensure(!Ui.Russian && Ui.Read(pref)==en && File.ReadAllText(file)=="[]");
+   }
+   Console.WriteLine("Automatic language, live menu, translations, draft, preference and library checks OK.");
+  } finally {
+   Ui.Select(ru);
+   File.Delete(pref); File.Delete(file); File.Delete(file+".bak");
+  }
+ }
  static int n; static void Ensure(bool check) {Console.WriteLine("check "+(++n)+" = "+check);if(!check)throw new Exception("Test failed");}
  [STAThread] public static int Main(){
  try{
   var app=new Application();
+  Ui.Select(LanguageMode.Russian);
   Ensure(Library.FilePath==Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data","replies.json"));
   TestIcons();
   using(var p=new Picker(true,PreviewFile())){
@@ -858,6 +992,7 @@ class Check {
   TestReplyNumbers();
   TestReordering();
   TestClipboardDraft();
+  TestLanguages();
   Console.WriteLine("OK");
   return 0;
  } catch(Exception ex) {Console.WriteLine(ex.ToString());return 2;}

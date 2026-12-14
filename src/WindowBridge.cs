@@ -19,8 +19,14 @@ namespace TalkTo
 
         private const int HotkeyId = 0x4171, ClipboardHotkeyId = 0x4172, WmHotkey = 0x0312;
         private const uint Alt = 1, Control = 2, NoRepeat = 0x4000;
-        private const string ManualPaste =
-            "Текст скопирован. Поставь курсор в нужное поле и нажми Ctrl + V.";
+        private static string ManualPaste
+        {
+            get
+            {
+                return Ui.Text("Текст скопирован. Поставь курсор в нужное поле и нажми Ctrl + V.",
+                    "Text copied. Click the field where you want to paste it and press Ctrl + V.");
+            }
+        }
 
         internal string Shortcut { get; private set; }
         internal bool ClipboardHotkeyRegistered { get; private set; }
@@ -97,13 +103,13 @@ namespace TalkTo
         // that an arbitrary application actually accepted or processed the text.
         internal async Task<string> PasteAsync(string text)
         {
-            if (pasting || disposed) return "Вставка сейчас недоступна.";
+            if (pasting || disposed) return Ui.Text("Вставка сейчас недоступна.", "Can't paste right now.");
             pasting = true;
             Target original = target;
             try
             {
                 if (!await CopyAsync(text))
-                    return "Не удалось скопировать текст. Повтори попытку.";
+                    return Ui.Text("Не удалось скопировать текст. Повтори попытку.", "Couldn't copy the text. Try again.");
                 uint version = GetClipboardSequenceNumber();
                 if (original == null || !original.IsValid()) return ManualPaste;
 
@@ -134,7 +140,8 @@ namespace TalkTo
                     if (stable >= 3) break;
                 }
                 if (version == 0 || version != GetClipboardSequenceNumber())
-                    return "Буфер обмена изменился. Выбери шаблон ещё раз.";
+                    return Ui.Text("Буфер обмена изменился. Выбери шаблон ещё раз.",
+                        "The clipboard changed. Select the reply again.");
                 if (stable < 3 || KeysHeld() || !original.HasFocus()) return ManualPaste;
                 return SendPaste() ? null : ManualPaste;
             }

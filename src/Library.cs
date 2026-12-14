@@ -51,6 +51,7 @@ namespace TalkTo
             AppDomain.CurrentDomain.BaseDirectory, "Data", "replies.json"));
 
         internal static string FilePath { get { return Store.FilePath; } }
+        internal static bool UsingExamples { get { return Store.UsingExamples; } }
         internal static List<Reply> Load() { return Store.Load(); }
         internal static void Save(List<Reply> items) { Store.Save(items); }
     }
@@ -58,6 +59,7 @@ namespace TalkTo
     internal sealed class ReplyStore
     {
         internal string FilePath { get; private set; }
+        internal bool UsingExamples { get; private set; }
         private string BackupPath { get { return FilePath + ".bak"; } }
         private readonly object gate = new object();
         private byte[] original;
@@ -66,7 +68,9 @@ namespace TalkTo
 
         internal ReplyStore(string path)
         {
-            if (!Path.IsPathRooted(path)) throw new ArgumentException("Укажите полный путь к библиотеке.");
+            if (!Path.IsPathRooted(path))
+                throw new ArgumentException(Ui.Text("Укажите полный путь к библиотеке.",
+                    "Enter the full path to the reply library."));
             FilePath = path;
         }
 
@@ -90,14 +94,18 @@ namespace TalkTo
 
         private static void Validate(List<Reply> items)
         {
-            if (items == null) throw new InvalidDataException("В файле нет списка шаблонов.");
+            if (items == null)
+                throw new InvalidDataException(Ui.Text("В файле нет списка шаблонов.",
+                    "The file doesn't contain a list of replies."));
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (Reply item in items)
             {
                 if (item == null || String.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id))
-                    throw new InvalidDataException("У каждого шаблона должен быть свой идентификатор.");
+                    throw new InvalidDataException(Ui.Text("У каждого шаблона должен быть свой идентификатор.",
+                        "Each reply must have a unique ID."));
                 if (String.IsNullOrWhiteSpace(item.Title) || String.IsNullOrWhiteSpace(item.Body))
-                    throw new InvalidDataException("Укажите название и текст шаблона.");
+                    throw new InvalidDataException(Ui.Text("Укажите название и текст шаблона.",
+                        "Enter a title and message for each reply."));
             }
         }
 
@@ -132,7 +140,8 @@ namespace TalkTo
             {
                 if (!(ex is SerializationException || ex is XmlException || ex is FormatException
                     || ex is ArgumentException || ex is OverflowException)) throw;
-                throw new InvalidDataException("Не удалось прочитать файл шаблонов.", ex);
+                throw new InvalidDataException(Ui.Text("Не удалось прочитать файл шаблонов.",
+                    "Couldn't read the reply library."), ex);
             }
             Validate(items);
             foreach (Reply item in items)
@@ -148,6 +157,7 @@ namespace TalkTo
             lock (gate)
             {
                 loaded = false;
+                UsingExamples = false;
                 original = ReadIfPresent(FilePath);
                 fromBackup = false;
                 List<Reply> items = null;
@@ -165,11 +175,15 @@ namespace TalkTo
                         fromBackup = true;
                     }
                     else if (original != null)
-                        throw new InvalidDataException("Файл replies.json повреждён. Резервная копия не найдена.");
+                        throw new InvalidDataException(Ui.Text("Файл replies.json повреждён. Резервная копия не найдена.",
+                            "The replies.json file is damaged. No backup was found."));
                     else
+                    {
                         items = Examples();
+                        UsingExamples = true;
+                    }
                 }
-                AssignNumbers(items);
+                if (!UsingExamples) AssignNumbers(items);
                 loaded = true;
                 return items;
             }
@@ -179,7 +193,9 @@ namespace TalkTo
         {
             lock (gate)
             {
-                if (!loaded) throw new InvalidOperationException("Сначала откройте библиотеку шаблонов.");
+                if (!loaded)
+                    throw new InvalidOperationException(Ui.Text("Сначала откройте библиотеку шаблонов.",
+                        "Open the reply library first."));
                 Validate(items);
                 AssignNumbers(items);
                 string folder = Path.GetDirectoryName(FilePath);
@@ -198,7 +214,8 @@ namespace TalkTo
                     Decode(next);
                     byte[] current = ReadIfPresent(FilePath);
                     if (original == null ? current != null : current == null || !original.SequenceEqual(current))
-                        throw new IOException("Библиотека изменилась в другом окне. Откройте её заново.");
+                        throw new IOException(Ui.Text("Библиотека изменилась в другом окне. Откройте её заново.",
+                            "The reply library changed in another window. Please reopen it."));
 
                     // При восстановлении не затираем рабочую копию повреждённым файлом.
                     if (current == null)
@@ -209,6 +226,7 @@ namespace TalkTo
                     pending = false;
                     original = next;
                     fromBackup = false;
+                    UsingExamples = false;
                 }
                 finally
                 {
@@ -222,7 +240,51 @@ namespace TalkTo
             }
         }
 
-        private static List<Reply> Examples()
+        internal static List<Reply> Examples()
+        {
+            var items = Ui.Russian ? RussianExamples() : EnglishExamples();
+            AssignNumbers(items);
+            return items;
+        }
+
+        private static List<Reply> EnglishExamples()
+        {
+            return new List<Reply>
+            {
+                new Reply { Title = "Talk later", Group = "Personal",
+                    Body = "I'm in a meeting. I'll text you when I'm free." },
+                new Reply { Title = "Schedule a call", Group = "Work",
+                    Body = "Does tomorrow at 3 PM work for a call?" },
+                new Reply { Title = "Project details", Group = "Work",
+                    Body = "Hi! Thanks for reaching out. I have three questions before I can estimate the cost and timeline.\r\n\r\n1. What do you need done?\r\n2. Can you share a few examples you like?\r\n3. When do you need it by?\r\n\r\nIf you have a project brief, please send me a link." },
+                new Reply { Title = "Project files", Group = "Work",
+                    Body = "Could you send me a link to the project folder and make sure I have access to the files?" },
+                new Reply { Title = "See you tomorrow", Group = "Personal",
+                    Body = "We're still on for tomorrow. See you then!" },
+                new Reply { Title = "Feedback", Group = "Work",
+                    Body = "What would you like to change? Please send all your feedback in one message so I don't miss anything." },
+                new Reply { Title = "Timeline and payment", Group = "Work",
+                    Body = "I'll send the first draft on Friday. You can pay half up front and the rest once you approve the final version." },
+                new Reply { Title = "Project wrap-up", Group = "Work",
+                    Body = "It was great working with you! Let me know if you need the source files in another format." },
+                new Reply { Title = "Keep in touch", Group = "Personal",
+                    Body = "If you have any questions, just let me know. Happy to help!" },
+                new Reply { Title = "How are you?", Group = "Personal",
+                    Body = "Hey! I'm doing well, thanks. How about you? What's new?" },
+                new Reply { Title = "Running late", Group = "Personal",
+                    Body = "Sorry, I'm running about 10 minutes late. I'll text you when I get there." },
+                new Reply { Title = "On my way home", Group = "Family",
+                    Body = "I'm on my way. I'll be home in about half an hour." },
+                new Reply { Title = "Grocery run", Group = "Family",
+                    Body = "I'm stopping at the store on my way home. What should I pick up for dinner?" },
+                new Reply { Title = "Arrived safely", Group = "Family",
+                    Body = "I made it here safely. Everything's fine. I'll call tonight." },
+                new Reply { Title = "Sunday lunch", Group = "Family",
+                    Body = "Let's have lunch at our place on Sunday at 2 PM. Who can make it?" }
+            };
+        }
+
+        private static List<Reply> RussianExamples()
         {
             return new List<Reply>
             {

@@ -17,7 +17,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Talk-To")]
 [assembly: AssemblyProduct("Talk-To")]
 [assembly: AssemblyDescription("Talk-To")]
-[assembly: AssemblyVersion("1.6.3.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 namespace TalkTo
 {
     internal sealed partial class Picker : IDisposable
@@ -45,7 +45,7 @@ namespace TalkTo
             feedback.Stop();
             Label("Status").Text=value;
             Toggle("Status", !String.IsNullOrEmpty(value));
-            if (value=="Скопировано") feedback.Start();
+            if (value==Ui.Text("Скопировано","Copied")) feedback.Start();
         }
         private void Toggle(string name, bool on) { At<FrameworkElement>(name).Visibility = Vis(on); }
         private void Click(string name, Action action) { Btn(name).Click += (o,e) => { if (!busy) action(); }; }
@@ -107,6 +107,7 @@ namespace TalkTo
         {
             using (var stream = OpenResource("Window.xaml"))
                 win = (Window)XamlReader.Load(stream);
+            Ui.Apply(win);
             categoryStyle = (Style)win.FindResource("Category");
             activeCategoryStyle = (Style)win.FindResource("ActiveCategory");
             if (preview)
@@ -143,9 +144,7 @@ namespace TalkTo
             if (!preview)
             {
                 bridge = new WindowBridge(win, Hotkey, ClipboardHotkey);
-                var menu = new TrayMenu();
-                menu.Items.Add("Открыть шаблоны",null,(s,e)=>OpenLibrary());
-                menu.Items.Add("Выход",null,(s,e)=>Exit());
+                var menu = new TrayMenu(OpenLibrary, ChangeLanguage, Exit);
                 tray = new Forms.NotifyIcon { Icon=trayIcon, ContextMenuStrip=menu, Visible=true };
                 tray.MouseClick += (s,e) => { if (e.Button == Forms.MouseButtons.Left) OpenLibrary(); };
             }
@@ -162,7 +161,7 @@ namespace TalkTo
                 }
             };
             EnableReordering();
-            text.TextChanged += (o,e) => Label("Counter").Text = text.Text.Length + " симв.";
+            text.TextChanged += (o,e) => UpdateCounter();
             var filters = At<ScrollViewer>("Filters");
             filters.PreviewMouseWheel += (s,e) => { filters.ScrollToHorizontalOffset(filters.HorizontalOffset - e.Delta); e.Handled=true; };
             filters.ScrollChanged += (s,e) => {
@@ -224,7 +223,7 @@ namespace TalkTo
             foreach (var option in options)
             {
                 string key = option;
-                string name = option == "" ? "Все" : option;
+                string name = option == "" ? Ui.Text("Все","All") : option;
                 var b = new Button { Content = new TextBlock {Text=name, TextTrimming=TextTrimming.CharacterEllipsis, MaxWidth=164},
                     Tag=key };
                 System.Windows.Automation.AutomationProperties.SetName(b,name);
@@ -291,8 +290,8 @@ namespace TalkTo
                 rows.Items.Add(entry);
             }
             if (rows.Items.Count>0) {rows.SelectedIndex=select; rows.ScrollIntoView(rows.SelectedItem);}
-            Label("EmptyText").Text = items.Count == 0 ? "Добавьте первый шаблон" : "Показать все шаблоны?";
-            Btn("Reset").Content = items.Count == 0 ? "Создать шаблон" : "Показать все";
+            Label("EmptyText").Text = items.Count == 0 ? Ui.Text("Добавьте первый шаблон","Add your first template") : Ui.Text("Показать все шаблоны?","Show all templates?");
+            Btn("Reset").Content = items.Count == 0 ? Ui.Text("Создать шаблон","Create template") : Ui.Text("Показать все","Show all");
             UpdatePreview();
         }
         private void UpdatePasteAvailability()
@@ -325,9 +324,9 @@ namespace TalkTo
                 At<ScrollViewer>("MessageScroll").ScrollToHome();
             }
             Status(bridge==null ? "" :
-                bridge.Shortcut=="" ? "Сочетания для открытия списка заняты." :
-                bridge.Shortcut!="Alt + 1" ? "Основная комбинация занята. Используйте " + bridge.Shortcut + "." :
-                !bridge.ClipboardHotkeyRegistered ? "Не удалось назначить Alt + 2." : "");
+                bridge.Shortcut=="" ? Ui.Text("Сочетания для открытия списка заняты.","All shortcuts for opening the list are in use.") :
+                bridge.Shortcut!="Alt + 1" ? Ui.Text("Основная комбинация занята. Используйте ","Alt + 1 is in use. Try ") + bridge.Shortcut + "." :
+                !bridge.ClipboardHotkeyRegistered ? Ui.Text("Не удалось назначить Alt + 2.","Couldn't register Alt + 2.") : "");
         }
         private async void Use(bool copy)
         {
@@ -341,7 +340,7 @@ namespace TalkTo
                 if (copy || bridge==null || !bridge.HasCapturedTarget)
                 {
                     bool ok=await WindowBridge.CopyAsync(r.Body);
-                    Status(ok ? "Скопировано" : "Буфер занят. Попробуйте ещё раз.");
+                    Status(ok ? Ui.Text("Скопировано","Copied") : Ui.Text("Буфер занят. Попробуйте ещё раз.","Clipboard busy. Try again."));
                     return;
                 }
                 if (!bridge.HasTarget) { UpdatePasteAvailability(); return; }
@@ -373,7 +372,83 @@ namespace TalkTo
             }
             catch (Exception ex) { if(inEditor) Label("Error").Text=ex.Message; else Status(ex.Message); return false; }
         }
+        internal static string LanguagePath
+        {
+            get { return Path.Combine(Path.GetDirectoryName(Library.FilePath),"language.txt"); }
+        }
+
+        private bool defaultGroup;
         private string initialTitle, initialGroup, initialBody;
+        private void UpdateCounter()
+        {
+            Label("Counter").Text=text.Text.Length+Ui.Text(" симв.",text.Text.Length==1 ? " character" : " characters");
+        }
+
+        private void UpdateEditorLabels()
+        {
+            UpdateCounter();
+            Label("TitleLabel").Text=editing==null ? (string)win.FindResource("UiNew") : Ui.Text("Изменить шаблон","Edit template");
+        }
+
+        internal void ChangeLanguage(LanguageMode mode)
+        {
+            if (exiting || busy || !win.IsEnabled || Ui.Mode == mode) return;
+            string path=previewStore==null ? LanguagePath : previewStore.FilePath+".language";
+            try { Ui.Save(path,mode); }
+            catch (Exception ex)
+            {
+                if (!(ex is IOException || ex is UnauthorizedAccessException)) throw;
+                string error=Ui.Text("Не удалось сохранить язык. Проверьте доступ к папке Data.",
+                                     "Couldn't save the language. Check write access to the Data folder.");
+                if (inEditor) Label("Error").Text=error;
+                else Status(error);
+                if (!win.IsVisible && previewStore==null)
+                    MessageBox.Show(error,"Talk-To",MessageBoxButton.OK,MessageBoxImage.Warning);
+                return;
+            }
+            bool wasRussian=Ui.Russian;
+            Ui.Select(mode);
+            if (wasRussian==Ui.Russian) return;
+            CancelDrag();
+            var selected=Selected;
+            string previousCategory=category;
+            Ui.Apply(win);
+            // Only untouched, in-memory examples follow the display language.
+            // Keep the original objects, selection, and ids, even inside the editor.
+            bool demo=previewStore==null ? Library.UsingExamples : previewStore.UsingExamples;
+            if (demo)
+            {
+                var translated=ReplyStore.Examples();
+                for(int i=0;i<items.Count;i++)
+                {
+                    if (items[i].Group==previousCategory) category=translated[i].Group;
+                    items[i].Group=translated[i].Group;
+                    items[i].Title=translated[i].Title;
+                    items[i].Body=translated[i].Body;
+                }
+            }
+            if (inEditor)
+            {
+                bool pristine=title.Text==initialTitle && group.Text==initialGroup && text.Text==initialBody;
+                if (pristine && demo && editing!=null)
+                {
+                    title.Text=initialTitle=editing.Title;
+                    group.Text=initialGroup=editing.Group;
+                    text.Text=initialBody=editing.Body;
+                }
+                else if (editing==null && group.Text==initialGroup)
+                {
+                    if (defaultGroup) group.Text=initialGroup=Ui.Text("Личное","Personal");
+                    else if (demo && previousCategory!="" && group.Text==previousCategory)
+                        group.Text=initialGroup=category;
+                }
+                UpdateEditorLabels();
+                Label("Error").Text="";
+            }
+            BuildTabs();
+            Refresh(selected==null ? null : selected.Id);
+        }
+
         private void ClipboardHotkey()
         {
             if (busy || exiting || !win.IsEnabled) return;
@@ -392,8 +467,8 @@ namespace TalkTo
             catch (System.Runtime.InteropServices.ExternalException) { }
             catch (InvalidOperationException) { }
             Edit(null,String.IsNullOrWhiteSpace(body) ? "" : body);
-            if (body==null) Label("Error").Text="Не удалось прочитать буфер обмена.";
-            else if (String.IsNullOrWhiteSpace(body)) Label("Error").Text="В буфере обмена нет текста.";
+            if (body==null) Label("Error").Text=Ui.Text("Не удалось прочитать буфер обмена.","Couldn't read the clipboard.");
+            else if (String.IsNullOrWhiteSpace(body)) Label("Error").Text=Ui.Text("В буфере обмена нет текста.","There's no text on the clipboard.");
             return true;
         }
         private void Edit(Reply r,string clipboardText=null)
@@ -401,12 +476,12 @@ namespace TalkTo
             editing=r;
             inEditor=true;
             title.Text = r==null ? "" : r.Title;
-            group.Text = r!=null ? r.Group : clipboardText!=null ? "" : (category!="" ? category : "Личное");
+            defaultGroup = r==null && clipboardText==null && category=="";
+            group.Text = r!=null ? r.Group : clipboardText!=null ? "" : (category!="" ? category : Ui.Text("Личное","Personal"));
             text.Text = r==null ? (clipboardText ?? "") : r.Body;
             initialTitle=title.Text; initialGroup=group.Text; initialBody=text.Text;
             Label("Error").Text="";
-            Label("Counter").Text=text.Text.Length+" симв.";
-            Label("TitleLabel").Text=r==null ? "Новый шаблон" : "Изменить шаблон";
+            UpdateEditorLabels();
             Toggle("Delete",r!=null); Toggle("Editor",true); Toggle("Main",false); Toggle("New",false);
             title.Focus(); title.SelectAll();
         }
@@ -422,10 +497,10 @@ namespace TalkTo
         }
         private void Save()
         {
-            if (String.IsNullOrWhiteSpace(title.Text)) {Label("Error").Text="Введите название.";title.Focus();return;}
-            if (String.IsNullOrWhiteSpace(text.Text)) {Label("Error").Text="Введите текст сообщения.";text.Focus();return;}
+            if (String.IsNullOrWhiteSpace(title.Text)) {Label("Error").Text=Ui.Text("Введите название.","Enter a title.");title.Focus();return;}
+            if (String.IsNullOrWhiteSpace(text.Text)) {Label("Error").Text=Ui.Text("Введите текст сообщения.","Enter a message.");text.Focus();return;}
             var r=new Reply{ Title=title.Text.Trim(), Body=text.Text.TrimEnd('\r','\n'),
-                Group=String.IsNullOrWhiteSpace(group.Text)?"Без категории":group.Text.Trim() };
+                Group=String.IsNullOrWhiteSpace(group.Text)?Ui.Text("Без категории","Uncategorized"):group.Text.Trim() };
             var updated=items.ToList();
             if (editing==null) updated.Add(r);
             else
@@ -461,6 +536,7 @@ namespace TalkTo
             accept.Content=action;
             accept.Click += (o,e) => dialog.DialogResult=true;
             var cancel=(Button)body.FindName("Keep");
+            cancel.Content=win.FindResource("UiCancel");
             cancel.Click += (o,e) => dialog.DialogResult=false;
             dialog.Loaded += (o,e) => cancel.Focus();
             return dialog;
@@ -476,12 +552,13 @@ namespace TalkTo
             if(!inEditor || (title.Text==initialTitle && group.Text==initialGroup && text.Text==initialBody)) return true;
             if (editing==null && String.IsNullOrWhiteSpace(title.Text) &&
                 String.IsNullOrWhiteSpace(group.Text) && String.IsNullOrWhiteSpace(text.Text)) return true;
-            return Confirm("Закрыть без сохранения?", "Закрыть");
+            return Confirm(Ui.Text("Закрыть без сохранения?", "Close without saving?"), Ui.Text("Закрыть","Close"));
         }
         private void Cancel() { if(CanDiscard()) {Finish();UpdatePreview();} }
         private void Delete()
         {
-            if(editing==null || !Confirm("Удалить шаблон «"+editing.Title+"»?", "Удалить")) return;
+            if(editing==null || !Confirm(String.Format(Ui.Text("Удалить шаблон «{0}»?", "Delete template “{0}”?"), initialTitle),
+                                         Ui.Text("Удалить","Delete"))) return;
             var updated=items.ToList(); updated.Remove(editing);
             if(!Commit(updated)) return;
             Finish();Reset();
@@ -579,6 +656,7 @@ namespace TalkTo
                 try
                 {
                     SetCurrentProcessExplicitAppUserModelID(AppId);
+                    Ui.Select(Ui.Read(Picker.LanguagePath));
                     var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                     using (var picker=new Picker())
                     {
