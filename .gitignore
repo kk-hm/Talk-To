@@ -1,0 +1,23 @@
+# Personal templates must never be committed.
+[Dd]ata/
+replies.json*
+*.bak
+*.damaged-*
+
+# Binaries and local outputs
+*.exe
+*.exe.config
+*.pdb
+*.resources
+*.ico
+*.gz
+/src/*.png
+/src/*.json
+/src/*.log
+/bin/
+/obj/
+/Release/
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
