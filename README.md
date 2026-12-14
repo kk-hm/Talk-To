@@ -67,4 +67,6 @@ Talk-To works offline without an account. Your templates stay on your computer i
 
 Save [Talk-To.exe](https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe) in its own folder and run it. Talk-To starts with 15 templates. You can edit or delete any of them.
 
+> I built Talk-To for myself and decided to share it. It's free, open source, and unsigned. Windows may show an unknown publisher warning on first launch.
+
 <sub>Windows x64 · .NET Framework 4.8 · Russian interface</sub>
