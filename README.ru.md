@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/download-ru-dark.svg"><img width="246" alt="Скачать для Windows" src="assets/download-ru.svg"></picture></a>
   <br>
-  <sub>v1.6.3 &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; 555 КБ</sub>
+  <sub>v1.7.0 &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; 566 КБ &nbsp;·&nbsp; Русский / English</sub>
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@ Talk-To — приложение для Windows, которое помогает
 
 ## Преимущества
 
-Talk-To работает без интернета и регистрации. Шаблоны хранятся на твоём компьютере в папке `Data` рядом с программой. Файл `Talk-To.exe` весит 555 КБ.
+Talk-To работает без интернета и регистрации. Шаблоны хранятся на твоём компьютере в папке `Data` рядом с программой. Файл `Talk-To.exe` весит 566 КБ.
 
 ## Горячие клавиши
 
@@ -65,7 +65,9 @@ Talk-To работает без интернета и регистрации. Ш
 
 ## Как установить
 
-Скачай [Talk-To.exe](https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe) в отдельную папку и запусти. При первом запуске доступны 15 шаблонов. Их можно изменить или удалить.
+Скачай [Talk-To.exe](https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe) в отдельную папку и запусти. Для обновления закрой Talk-To через меню в трее и замени в той же папке только `Talk-To.exe`.
+
+Если интерфейс Windows на русском, Talk-To и 15 стартовых шаблонов тоже будут на русском. В остальных случаях включится английский. Чтобы сменить язык без перезапуска, нажми правой кнопкой на значок в трее и выбери **Язык** (Language). Программа запомнит выбор. Сохранённые шаблоны и категории останутся без изменений.
 
 > Я создал Talk-To для себя и решил поделиться. Программа бесплатная, с открытым исходным кодом и без цифровой подписи. Поэтому при первом запуске Windows может показать предупреждение о неизвестном издателе.
 
