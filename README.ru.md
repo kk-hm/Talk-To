@@ -10,7 +10,7 @@
 <p align="center">Нажми <kbd>Alt</kbd> + <kbd>1</kbd>, выбери готовый ответ и вставь его в чат.</p>
 
 <p align="center">
-  <a href="https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/download-ru-dark.svg"><img width="246" alt="Скачать для Windows" src="assets/download-ru.svg"></picture></a>
+  <a href="https://github.com/kk-hm/Talk-To/releases/latest/download/Talk-To.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/download-ru-dark.svg"><img width="246" alt="Скачать для Windows" src="assets/download-ru.svg"></picture></a>
   <br>
   <sub>v1.7.0 &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; 566 КБ &nbsp;·&nbsp; Русский / English</sub>
 </p>
@@ -65,7 +65,7 @@ Talk-To работает без интернета и регистрации. Ш
 
 ## Как установить
 
-Скачай [Talk-To.exe](https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe) в отдельную папку и запусти. Для обновления закрой Talk-To через меню в трее и замени в той же папке только `Talk-To.exe`.
+Скачай [Talk-To.exe](https://github.com/kk-hm/Talk-To/releases/latest/download/Talk-To.exe) в отдельную папку и запусти. Для обновления закрой Talk-To через меню в трее и замени в той же папке только `Talk-To.exe`.
 
 Если интерфейс Windows на русском, Talk-To и 15 стартовых шаблонов тоже будут на русском. В остальных случаях включится английский. Чтобы сменить язык без перезапуска, нажми правой кнопкой на значок в трее и выбери **Язык** (Language). Программа запомнит выбор. Сохранённые шаблоны и категории останутся без изменений.
 

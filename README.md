@@ -10,7 +10,7 @@
 <p align="center">Press <kbd>Alt</kbd> + <kbd>1</kbd>, pick a saved reply and paste it into your chat.</p>
 
 <p align="center">
-  <a href="https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/download-en-dark.svg"><img width="246" alt="Download for Windows" src="assets/download-en.svg"></picture></a>
+  <a href="https://github.com/kk-hm/Talk-To/releases/latest/download/Talk-To.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/download-en-dark.svg"><img width="246" alt="Download for Windows" src="assets/download-en.svg"></picture></a>
   <br>
   <sub>v1.7.0 &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; 566 KB &nbsp;·&nbsp; English / Русский</sub>
 </p>
@@ -67,7 +67,7 @@ Talk-To works offline without an account. Your templates stay on your computer i
 
 ## Installation
 
-Save [Talk-To.exe](https://github.com/Kirill-Kotikov/Talk-To/releases/latest/download/Talk-To.exe) in its own folder and run it. To update, exit Talk-To from the system tray and replace only `Talk-To.exe` in the same folder.
+Save [Talk-To.exe](https://github.com/kk-hm/Talk-To/releases/latest/download/Talk-To.exe) in its own folder and run it. To update, exit Talk-To from the system tray and replace only `Talk-To.exe` in the same folder.
 
 Talk-To starts in Russian if your Windows display language is Russian, and in English otherwise. Right-click the tray icon and choose **Language** (Язык) to switch instantly. Talk-To remembers your choice and leaves saved templates and categories unchanged.
 
